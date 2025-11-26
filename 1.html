@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Nexus | Elite Digital Experience</title>
+    
+    <!-- 3D и иконки -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-2: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --gradient-3: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --gradient-text: linear-gradient(135deg, #667eea 0%, #f093fb 100%);
+            --bg-color: #0a0a0f;
+            --text-color: #e2e8f0;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            overflow-x: hidden;
+            cursor: none;
+        }
+
+        /* Кастомный курсор */
+        .cursor {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #a78bfa;
+            border-radius: 50%;
+            position: fixed;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            transition: all 0.1s ease;
+            z-index: 9999;
+            mix-blend-mode: difference;
+        }
+        .cursor-follower {
+            width: 40px;
+            height: 40px;
+            background: rgba(167, 139, 250, 0.1);
+            border-radius: 50%;
+            position: fixed;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            transition: all 0.2s ease;
+            z-index: 9998;
+        }
+        .cursor.hover {
+            transform: translate(-50%, -50%) scale(2);
+            background-color: rgba(167, 139, 250, 0.5);
+        }
+
+        /* 3D фон */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .glass {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        .gradient-text {
+            background: var(--gradient-text);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .glow {
+            text-shadow: 0 0 20px rgba(167, 139, 250, 0.5);
+        }
+
+        /* Навигация */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 1000;
+            padding: 1.5rem 0;
+            transition: all 0.4s ease;
+        }
+        header.scrolled {
+            padding: 1rem 0;
+            background: rgba(10, 10, 15, 0.8);
+            backdrop-filter: blur(20px);
+        }
+        nav {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-size: 2rem;
+            font-weight: 900;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .nav-links {
+            list-style: none;
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+        .nav-links a {
+            color: var(--text-color);
+            text-decoration: none;
+            font-weight: 600;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--gradient-1);
+            transition: width 0.3s ease;
+        }
+        .nav-links a:hover::after { width: 100%; }
+
+        .language-switcher {
+            background: var(--gradient-1);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.3s ease;
+        }
+        .language-switcher:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(167, 139, 250, 0.5);
+        }
+
+        /* Hero */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0 1.5rem;
+            position: relative;
+        }
+        .hero-content {
+            max-width: 900px;
+            z-index: 1;
+        }
+        .hero h1 {
+            font-size: clamp(3rem, 10vw, 6rem);
+            font-weight: 900;
+            margin-bottom: 1.5rem;
+            line-height: 1.1;
+            opacity: 0;
+            animation: fadeInUp 1s ease-out 0.5s forwards;
+        }
+        .hero .typewriter {
+            font-size: 1.3rem;
+            margin-bottom: 2.5rem;
+            min-height: 2em;
+            opacity: 0;
+            animation: fadeInUp 1s ease-out 1s forwards;
+        }
+        .cta-button {
+            display: inline-block;
+            padding: 1.1rem 2.6rem;
+            background: white;
+            color: #764ba2;
+            text-decoration: none;
+            font-weight: 700;
+            border-radius: 50px;
+            transition: all 0.4s ease;
+            opacity: 0;
+            animation: fadeInUp 1s ease-out 1.5s forwards;
+            position: relative;
+            overflow: hidden;
+            font-size: 0.95rem;
+            border: none;
+        }
+        .cta-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: var(--gradient-1);
+            transition: left 0.5s ease;
+            z-index: -1;
+        }
+        .cta-button:hover::before { left: 0; }
+        .cta-button:hover {
+            color: white;
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+        }
+
+        /* Секции */
+        section {
+            padding: 6rem 1.5rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .section-title {
+            font-size: 2.6rem;
+            text-align: center;
+            margin-bottom: 3.5rem;
+            font-weight: 800;
+        }
+
+        /* Игры */
+        .games-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2.5rem;
+        }
+        .game-card {
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.4s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .game-card:hover {
+            transform: translateY(-15px) scale(1.02);
+            border-color: #a78bfa;
+            box-shadow: 0 15px 40px rgba(167, 139, 250, 0.2);
+        }
+        .game-card h3 {
+            font-size: 1.8rem;
+            margin-bottom: 0.8rem;
+        }
+        .game-area {
+            margin-top: 1.5rem;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        /* Memory */
+        #memory-game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            width: 100%;
+            max-width: 320px;
+            margin: 0 auto;
+        }
+        .memory-card {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: var(--gradient-2);
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            transition: transform 0.3s, background 0.3s;
+        }
+        .memory-card.flipped {
+            transform: rotateY(180deg);
+            background: var(--card-bg);
+        }
+
+        /* Space shooter canvas */
+        #space-shooter-canvas {
+            border-radius: 12px;
+            border: 2px solid var(--border-color);
+            width: 100%;
+            max-width: 360px;
+            height: auto;
+        }
+
+        /* Tetris */
+        .tetris-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        #tetris-canvas {
+            border-radius: 12px;
+            border: 2px solid var(--border-color);
+            background: radial-gradient(circle at 0 0, #1a1a2e 0%, #050814 60%, #000000 100%);
+            width: 100%;
+            max-width: 260px;
+            height: auto;
+            image-rendering: pixelated;
+        }
+        .tetris-info {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        .tetris-score {
+            font-weight: 700;
+        }
+
+        .game-controls { margin-top: 1rem; }
+
+        /* Футер */
+        footer {
+            text-align: center;
+            padding: 3rem 1.5rem;
+            border-top: 1px solid var(--border-color);
+            margin-top: 3rem;
+            font-size: 0.9rem;
+            opacity: 0.85;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(50px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in-up {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 0.8s ease-out;
+        }
+        .fade-in-up.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Адаптив */
+        @media (max-width: 768px) {
+            .nav-links { gap: 1.3rem; }
+            .section-title { font-size: 2.2rem; }
+            header { padding: 1rem 0; }
+        }
+        @media (max-width: 600px) {
+            body { cursor: default; }
+            .cursor, .cursor-follower { display: none; }
+            nav { padding: 0 1rem; }
+            section { padding: 4.5rem 1.25rem; }
+            .hero .typewriter { font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Кастомный курсор -->
+    <div class="cursor"></div>
+    <div class="cursor-follower"></div>
+    
+    <!-- 3D фон -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Навигация -->
+    <header id="header">
+        <nav>
+            <a href="#home" class="logo gradient-text">AI Nexus</a>
+            <ul class="nav-links">
+                <li><a href="#home" data-translate="nav_home">Home</a></li>
+                <li><a href="#games" data-translate="nav_games">Games</a></li>
+                <li><a href="#about" data-translate="nav_about">About</a></li>
+                <li><button class="language-switcher" onclick="toggleLanguage()">CS</button></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <!-- HERO -->
+        <section id="home" class="hero">
+            <div class="hero-content">
+                <h1 class="gradient-text glow">The Future is Creative</h1>
+                <p class="typewriter" id="typewriter"></p>
+                <a href="#games" class="cta-button" data-translate="hero_cta_button">Experience the Future</a>
+            </div>
+        </section>
+
+        <!-- GAMES -->
+        <section id="games" class="fade-in-up">
+            <h2 class="section-title gradient-text" data-translate="games_title">Interactive AI Playground</h2>
+            <div class="games-container">
+                <!-- Game 1: Space Shooter -->
+                <div class="game-card glass">
+                    <h3 data-translate="game1_title">Space Defender</h3>
+                    <p data-translate="game1_desc">Defend Earth from the AI asteroid swarm. Use Arrow Keys to move, Space to shoot.</p>
+                    <div class="game-area">
+                        <canvas id="space-shooter-canvas" width="350" height="400"></canvas>
+                    </div>
+                    <div class="game-controls">
+                        <button class="cta-button" onclick="startSpaceShooter()" data-translate="game1_button">Start Game</button>
+                    </div>
+                </div>
+
+                <!-- Game 2: Memory -->
+                <div class="game-card glass">
+                    <h3 data-translate="game2_title">AI Memory</h3>
+                    <p data-translate="game2_desc">Test your memory against the machine. Find all matching pairs.</p>
+                    <div class="game-area">
+                        <div id="memory-game-board"></div>
+                    </div>
+                    <div class="game-controls">
+                        <button class="cta-button" onclick="initMemoryGame()" data-translate="game2_button">New Game</button>
+                    </div>
+                </div>
+
+                <!-- Game 3: Neon Tetris -->
+                <div class="game-card glass">
+                    <h3 data-translate="game3_title">Neon Tetris</h3>
+                    <p data-translate="game3_desc">Stack glowing blocks, clear lines, and chase your best score. Arrow keys to move, ↑ to rotate.</p>
+                    <div class="game-area">
+                        <div class="tetris-wrapper">
+                            <canvas id="tetris-canvas" width="240" height="400"></canvas>
+                            <div class="tetris-info">
+                                <span data-translate="game3_score">Score:</span>
+                                <span class="tetris-score" id="tetris-score">0</span>
+                            </div>
+                            <div class="tetris-info" data-translate="game3_controls">
+                                Controls: ← → move, ↓ fast drop, ↑ rotate
+                            </div>
+                        </div>
+                    </div>
+                    <div class="game-controls">
+                        <button class="cta-button" onclick="startTetris()" data-translate="game3_button">Play Neon Tetris</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABOUT -->
+        <section id="about" class="fade-in-up">
+            <h2 class="section-title gradient-text" data-translate="about_title">About AI Nexus</h2>
+            <div class="glass" style="padding: 3rem; text-align: center;">
+                <p data-translate="about_description">
+                    This is not just a website. It's a demonstration of the cutting-edge web technologies, creative coding, and the seamless blend of art and logic. AI Nexus is where elite design meets interactive experience.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer>
+        <p data-translate="footer">
+            Created by Tetiana Kotolup • Fully responsive for all devices • Crafted with Passion and AI
+        </p>
+    </footer>
+
+    <script>
+        // Переводы
+        const translations = {
+            en: {
+                lang_code: 'en', lang_switch_text: 'CS',
+                nav_home: 'Home', nav_games: 'Games', nav_about: 'About',
+                hero_cta_button: 'Experience the Future',
+                games_title: 'Interactive AI Playground',
+
+                game1_title: 'Space Defender',
+                game1_desc: 'Defend Earth from the AI asteroid swarm. Use Arrow Keys to move, Space to shoot.',
+                game1_button: 'Start Game',
+
+                game2_title: 'AI Memory',
+                game2_desc: 'Test your memory against the machine. Find all matching pairs.',
+                game2_button: 'New Game',
+                game2_win: 'You matched all pairs!',
+
+                game3_title: 'Neon Tetris',
+                game3_desc: 'Stack glowing blocks, clear lines, and chase your best score. Arrow keys to move, ↑ to rotate.',
+                game3_button: 'Play Neon Tetris',
+                game3_score: 'Score:',
+                game3_controls: 'Controls: ← → move, ↓ fast drop, ↑ rotate',
+                game3_game_over: 'Neon Tetris — Game Over',
+
+                about_title: 'About AI Nexus',
+                about_description: 'This is not just a website. It\'s a demonstration of the cutting-edge web technologies, creative coding, and the seamless blend of art and logic. AI Nexus is where elite design meets interactive experience.',
+
+                footer: 'Created by Tetiana Kotolup • Fully responsive for all devices • Crafted with Passion and AI'
+            },
+            cs: {
+                lang_code: 'cs', lang_switch_text: 'EN',
+                nav_home: 'Domů', nav_games: 'Hry', nav_about: 'O nás',
+                hero_cta_button: 'Zažijte budoucnost',
+                games_title: 'Interaktivní AI Hřiště',
+
+                game1_title: 'Kosmický Obránce',
+                game1_desc: 'Braňte Zemi před rojem asteroidů od AI. Šipky pro pohyb, mezerník pro střelbu.',
+                game1_button: 'Spustit hru',
+
+                game2_title: 'AI Paměť',
+                game2_desc: 'Otestujte svou paměť proti stroji. Najděte všechny páry.',
+                game2_button: 'Nová hra',
+                game2_win: 'Našli jste všechny páry!',
+
+                game3_title: 'Neon Tetris',
+                game3_desc: 'Skládejte zářící bloky, čistěte řádky a zvyšujte své skóre. Šipky pro pohyb, ↑ pro rotaci.',
+                game3_button: 'Hrát Neon Tetris',
+                game3_score: 'Skóre:',
+                game3_controls: 'Ovládání: ← → pohyb, ↓ rychle dolů, ↑ rotace',
+                game3_game_over: 'Neon Tetris — konec hry',
+
+                about_title: 'O AI Nexus',
+                about_description: 'Toto není jen webová stránka. Je to ukázka nejmodernějších webových technologií, kreativního kódování a spojení umění a logiky. AI Nexus je místo, kde se elitní design setkává s interaktivním zážitkem.',
+
+                footer: 'Vytvořila Tetiana Kotolup '
+            }
+        };
+
+        let currentLang = 'en';
+        const typewriterTexts = {
+            en: [
+                'Explore AI-powered tools.',
+                'Play interactive games.',
+                'Experience elite design.'
+            ],
+            cs: [
+                'Prozkoumejte nástroje poháněné AI.',
+                'Hrajte interaktivní hry.',
+                'Zažijte elitní design.'
+            ]
+        };
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'cs' : 'en';
+            applyTranslations();
+            document.querySelector('.language-switcher').innerText =
+                translations[currentLang].lang_switch_text;
+            document.documentElement.lang = currentLang;
+            restartTypewriter();
+        }
+
+        function applyTranslations() {
+            document.querySelectorAll('[data-translate]').forEach(el => {
+                const key = el.getAttribute('data-translate');
+                if (translations[currentLang][key]) {
+                    el.innerText = translations[currentLang][key];
+                }
+            });
+        }
+
+        // Кастомный курсор
+        const cursor = document.querySelector('.cursor');
+        const follower = document.querySelector('.cursor-follower');
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+            setTimeout(() => {
+                follower.style.left = e.clientX + 'px';
+                follower.style.top = e.clientY + 'px';
+            }, 100);
+        });
+
+        // Ховер для интерактивных элементов
+        function bindCursorHover() {
+            document.querySelectorAll('a, button, .memory-card, canvas').forEach(el => {
+                el.addEventListener('mouseover', () => cursor.classList.add('hover'));
+                el.addEventListener('mouseout', () => cursor.classList.remove('hover'));
+            });
+        }
+
+        // Scroll эффекты
+        window.addEventListener('scroll', () => {
+            document.getElementById('header')
+                .classList.toggle('scrolled', window.scrollY > 50);
+            document.querySelectorAll('.fade-in-up').forEach(el => {
+                if (el.getBoundingClientRect().top < window.innerHeight * 0.8) {
+                    el.classList.add('visible');
+                }
+            });
+        });
+
+        // Typewriter
+        let typewriterIndex = 0, charIndex = 0, isDeleting = false;
+        function typeText() {
+            const currentText = typewriterTexts[currentLang][typewriterIndex];
+            const typewriterEl = document.getElementById('typewriter');
+            if (!isDeleting) {
+                typewriterEl.innerText = currentText.substring(0, charIndex++);
+                if (charIndex > currentText.length) {
+                    isDeleting = true;
+                    setTimeout(typeText, 2000);
+                    return;
+                }
+            } else {
+                typewriterEl.innerText = currentText.substring(0, charIndex--);
+                if (charIndex === 0) {
+                    isDeleting = false;
+                    typewriterIndex =
+                        (typewriterIndex + 1) % typewriterTexts[currentLang].length;
+                }
+            }
+            setTimeout(typeText, isDeleting ? 50 : 100);
+        }
+        function restartTypewriter() {
+            typewriterIndex = 0;
+            charIndex = 0;
+            isDeleting = false;
+        }
+
+        // 3D фон
+        function init3DBackground() {
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(
+                75,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                1000
+            );
+            const renderer = new THREE.WebGLRenderer({
+                canvas: document.getElementById('bg-canvas'),
+                alpha: true
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            const geometry = new THREE.TorusKnotGeometry(10, 3, 100, 16);
+            const material = new THREE.MeshPhongMaterial({
+                color: 0x764ba2,
+                wireframe: true
+            });
+            const torusKnot = new THREE.Mesh(geometry, material);
+            scene.add(torusKnot);
+
+            const light = new THREE.PointLight(0xffffff, 1, 500);
+            light.position.set(10, 10, 25);
+            scene.add(light);
+
+            camera.position.z = 30;
+
+            function animate() {
+                requestAnimationFrame(animate);
+                torusKnot.rotation.x += 0.002;
+                torusKnot.rotation.y += 0.003;
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        // GAME 1: Space Shooter
+        let shooterGame = {
+            running: false,
+            canvas: null,
+            ctx: null,
+            player: null,
+            bullets: [],
+            asteroids: [],
+            score: 0
+        };
+        function startSpaceShooter() {
+            if (shooterGame.running) return;
+            shooterGame.running = true;
+            shooterGame.canvas = document.getElementById('space-shooter-canvas');
+            shooterGame.ctx = shooterGame.canvas.getContext('2d');
+            shooterGame.player = { x: 160, y: 350, width: 30, height: 30 };
+            shooterGame.bullets = [];
+            shooterGame.asteroids = [];
+            shooterGame.score = 0;
+
+            const keys = {};
+            document.addEventListener('keydown', (e) => keys[e.key] = true);
+            document.addEventListener('keyup', (e) => keys[e.key] = false);
+
+            const gameLoop = setInterval(() => {
+                if (!shooterGame.running) { clearInterval(gameLoop); return; }
+                const ctx = shooterGame.ctx;
+                const p = shooterGame.player;
+
+                ctx.fillStyle = 'rgba(10, 10, 15, 0.35)';
+                ctx.fillRect(0, 0, shooterGame.canvas.width, shooterGame.canvas.height);
+
+                if (keys['ArrowLeft'] && p.x > 0) p.x -= 5;
+                if (keys['ArrowRight'] && p.x < shooterGame.canvas.width - p.width) p.x += 5;
+                if (keys[' ']) {
+                    if (shooterGame.bullets.length < 5) {
+                        shooterGame.bullets.push({
+                            x: p.x + p.width / 2 - 2,
+                            y: p.y,
+                            width: 4,
+                            height: 10
+                        });
+                    }
+                    keys[' '] = false;
+                }
+
+                ctx.fillStyle = '#00f2fe';
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+
+                shooterGame.bullets = shooterGame.bullets.filter(b => {
+                    b.y -= 7;
+                    ctx.fillStyle = '#4facfe';
+                    ctx.fillRect(b.x, b.y, b.width, b.height);
+                    return b.y > 0;
+                });
+
+                if (Math.random() < 0.02) {
+                    shooterGame.asteroids.push({
+                        x: Math.random() * (shooterGame.canvas.width - 30),
+                        y: -20,
+                        size: 15 + Math.random() * 20,
+                        speed: 1 + Math.random() * 2
+                    });
+                }
+
+                ctx.fillStyle = '#f5576c';
+                shooterGame.asteroids = shooterGame.asteroids.filter(a => {
+                    a.y += a.speed;
+                    ctx.beginPath();
+                    ctx.arc(
+                        a.x + a.size / 2,
+                        a.y + a.size / 2,
+                        a.size / 2,
+                        0,
+                        Math.PI * 2
+                    );
+                    ctx.fill();
+
+                    if (p.x < a.x + a.size &&
+                        p.x + p.width > a.x &&
+                        p.y < a.y + a.size &&
+                        p.y + p.height > a.y) {
+                        shooterGame.running = false;
+                        ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                        ctx.fillRect(0, 0, shooterGame.canvas.width, shooterGame.canvas.height);
+                        ctx.fillStyle = 'white';
+                        ctx.font = '26px Inter';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('Game Over', shooterGame.canvas.width / 2, 180);
+                        ctx.font = '18px Inter';
+                        ctx.fillText(
+                            `Score: ${shooterGame.score}`,
+                            shooterGame.canvas.width / 2,
+                            215
+                        );
+                    }
+                    return a.y < shooterGame.canvas.height + 20;
+                });
+
+                shooterGame.bullets.forEach((b, bi) => {
+                    shooterGame.asteroids.forEach((a, ai) => {
+                        if (b.x < a.x + a.size &&
+                            b.x + b.width > a.x &&
+                            b.y < a.y + a.size &&
+                            b.y + b.height > a.y) {
+                            shooterGame.bullets.splice(bi, 1);
+                            shooterGame.asteroids.splice(ai, 1);
+                            shooterGame.score += 10;
+                        }
+                    });
+                });
+
+            }, 1000 / 60);
+        }
+
+        // GAME 2: Memory
+        const memoryIcons = ['🤖', '🧠', '🚀', '💡', '🌌', '🔮', '💎', '🎨'];
+        let memoryCards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+
+        function initMemoryGame() {
+            const board = document.getElementById('memory-game-board');
+            board.innerHTML = '';
+            memoryCards = [];
+            flippedCards = [];
+            matchedPairs = 0;
+
+            const gameIcons = [...memoryIcons, ...memoryIcons];
+            gameIcons.sort(() => Math.random() - 0.5);
+
+            gameIcons.forEach((icon, index) => {
+                const card = document.createElement('div');
+                card.classList.add('memory-card');
+                card.dataset.icon = icon;
+                card.dataset.index = index;
+                card.addEventListener('click', flipCard);
+                board.appendChild(card);
+                memoryCards.push(card);
+            });
+
+            bindCursorHover();
+        }
+
+        function flipCard() {
+            const card = this;
+            if (flippedCards.length >= 2 ||
+                card.classList.contains('flipped') ||
+                card.classList.contains('matched')) return;
+
+            card.classList.add('flipped');
+            card.innerText = card.dataset.icon;
+            flippedCards.push(card);
+
+            if (flippedCards.length === 2) {
+                const [first, second] = flippedCards;
+                if (first.dataset.icon === second.dataset.icon) {
+                    first.classList.add('matched');
+                    second.classList.add('matched');
+                    flippedCards = [];
+                    matchedPairs++;
+                    if (matchedPairs === memoryIcons.length) {
+                        setTimeout(
+                            () => alert(translations[currentLang].game2_win),
+                            500
+                        );
+                    }
+                } else {
+                    setTimeout(() => {
+                        first.classList.remove('flipped');
+                        second.classList.remove('flipped');
+                        first.innerText = '';
+                        second.innerText = '';
+                        flippedCards = [];
+                    }, 800);
+                }
+            }
+        }
+
+        // GAME 3: Neon Tetris
+        const T_COLS = 10;
+        const T_ROWS = 20;
+        const T_SHAPES = [
+            [[1, 1, 1, 1]],                 // I
+            [[1, 1], [1, 1]],              // O
+            [[0, 1, 0], [1, 1, 1]],        // T
+            [[1, 0, 0], [1, 1, 1]],        // J
+            [[0, 0, 1], [1, 1, 1]],        // L
+            [[1, 1, 0], [0, 1, 1]],        // S
+            [[0, 1, 1], [1, 1, 0]]         // Z
+        ];
+        const T_COLORS = [
+            '#00f2fe', '#f093fb', '#f5576c',
+            '#4facfe', '#ffd166', '#06d6a0', '#ff6bcb'
+        ];
+
+        let tetrisCanvas, tetrisCtx;
+        let tGrid, tCurrent, tX, tY, tScore = 0;
+        let tDropInterval = 600;
+        let tLastTime = 0;
+        let tAnimationId = null;
+        let tControlsInit = false;
+        let tRunning = false;
+
+        function createGrid() {
+            const grid = [];
+            for (let r = 0; r < T_ROWS; r++) grid.push(new Array(T_COLS).fill(0));
+            return grid;
+        }
+
+        function randomPiece() {
+            const idx = Math.floor(Math.random() * T_SHAPES.length);
+            return {
+                shape: T_SHAPES[idx],
+                color: T_COLORS[idx]
+            };
+        }
+
+        function startTetris() {
+            tetrisCanvas = document.getElementById('tetris-canvas');
+            tetrisCtx = tetrisCanvas.getContext('2d');
+            const blockSize = Math.floor(tetrisCanvas.width / T_COLS);
+            tetrisCanvas.height = blockSize * T_ROWS;
+
+            tGrid = createGrid();
+            tCurrent = randomPiece();
+            tX = 3;
+            tY = 0;
+            tScore = 0;
+            document.getElementById('tetris-score').innerText = tScore;
+            tDropInterval = 600;
+            tLastTime = 0;
+            tRunning = true;
+
+            if (!tControlsInit) {
+                window.addEventListener('keydown', handleTetrisKey);
+                tControlsInit = true;
+            }
+
+            if (tAnimationId) cancelAnimationFrame(tAnimationId);
+            tAnimationId = requestAnimationFrame(tetrisLoop);
+        }
+
+        function handleTetrisKey(e) {
+            if (!tRunning) return;
+            if (e.key === 'ArrowLeft') {
+                if (!tCollides(tCurrent.shape, tX - 1, tY)) tX--;
+            } else if (e.key === 'ArrowRight') {
+                if (!tCollides(tCurrent.shape, tX + 1, tY)) tX++;
+            } else if (e.key === 'ArrowDown') {
+                tSoftDrop();
+            } else if (e.key === 'ArrowUp') {
+                const rotated = tRotate(tCurrent.shape);
+                if (!tCollides(rotated, tX, tY)) tCurrent.shape = rotated;
+            }
+        }
+
+        function tRotate(shape) {
+            const rows = shape.length;
+            const cols = shape[0].length;
+            const res = [];
+            for (let c = 0; c < cols; c++) {
+                const row = [];
+                for (let r = rows - 1; r >= 0; r--) {
+                    row.push(shape[r][c]);
+                }
+                res.push(row);
+            }
+            return res;
+        }
+
+        function tCollides(shape, x, y) {
+            for (let r = 0; r < shape.length; r++) {
+                for (let c = 0; c < shape[0].length; c++) {
+                    if (!shape[r][c]) continue;
+                    const nx = x + c;
+                    const ny = y + r;
+                    if (nx < 0 || nx >= T_COLS || ny >= T_ROWS) return true;
+                    if (ny >= 0 && tGrid[ny][nx]) return true;
+                }
+            }
+            return false;
+        }
+
+        function tMerge() {
+            for (let r = 0; r < tCurrent.shape.length; r++) {
+                for (let c = 0; c < tCurrent.shape[0].length; c++) {
+                    if (!tCurrent.shape[r][c]) continue;
+                    const nx = tX + c;
+                    const ny = tY + r;
+                    if (ny >= 0) tGrid[ny][nx] = tCurrent.color;
+                }
+            }
+        }
+
+        function tClearLines() {
+            let cleared = 0;
+            for (let r = T_ROWS - 1; r >= 0; r--) {
+                if (tGrid[r].every(cell => cell)) {
+                    tGrid.splice(r, 1);
+                    tGrid.unshift(new Array(T_COLS).fill(0));
+                    cleared++;
+                    r++;
+                }
+            }
+            if (cleared > 0) {
+                tScore += cleared * 100;
+                document.getElementById('tetris-score').innerText = tScore;
+                tDropInterval = Math.max(120, tDropInterval - cleared * 20);
+            }
+        }
+
+        function tSoftDrop() {
+            if (!tCollides(tCurrent.shape, tX, tY + 1)) {
+                tY++;
+            } else {
+                tMerge();
+                tClearLines();
+                tCurrent = randomPiece();
+                tX = 3;
+                tY = 0;
+                if (tCollides(tCurrent.shape, tX, tY)) {
+                    tRunning = false;
+                    alert(translations[currentLang].game3_game_over +
+                          ' | Score: ' + tScore);
+                }
+            }
+        }
+
+        function tDraw() {
+            const blockSize = Math.floor(tetrisCanvas.width / T_COLS);
+            tetrisCanvas.height = blockSize * T_ROWS;
+            tetrisCtx.clearRect(0, 0, tetrisCanvas.width, tetrisCanvas.height);
+
+            // Grid
+            for (let r = 0; r < T_ROWS; r++) {
+                for (let c = 0; c < T_COLS; c++) {
+                    if (tGrid[r][c]) {
+                        tDrawBlock(c, r, tGrid[r][c]);
+                    } else {
+                        tetrisCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+                        tetrisCtx.strokeRect(
+                            c * blockSize,
+                            r * blockSize,
+                            blockSize,
+                            blockSize
+                        );
+                    }
+                }
+            }
+
+            // Active piece
+            for (let r = 0; r < tCurrent.shape.length; r++) {
+                for (let c = 0; c < tCurrent.shape[0].length; c++) {
+                    if (!tCurrent.shape[r][c]) continue;
+                    const nx = tX + c;
+                    const ny = tY + r;
+                    tDrawBlock(nx, ny, tCurrent.color);
+                }
+            }
+        }
+
+        function tDrawBlock(x, y, color) {
+            const blockSize = Math.floor(tetrisCanvas.width / T_COLS);
+            tetrisCtx.fillStyle = color;
+            const px = x * blockSize;
+            const py = y * blockSize;
+            const radius = 6;
+
+            tetrisCtx.beginPath();
+            tetrisCtx.moveTo(px + radius, py);
+            tetrisCtx.lineTo(px + blockSize - radius, py);
+            tetrisCtx.quadraticCurveTo(px + blockSize, py, px + blockSize, py + radius);
+            tetrisCtx.lineTo(px + blockSize, py + blockSize - radius);
+            tetrisCtx.quadraticCurveTo(px + blockSize, py + blockSize, px + blockSize - radius, py + blockSize);
+            tetrisCtx.lineTo(px + radius, py + blockSize);
+            tetrisCtx.quadraticCurveTo(px, py + blockSize, px, py + blockSize - radius);
+            tetrisCtx.lineTo(px, py + radius);
+            tetrisCtx.quadraticCurveTo(px, py, px + radius, py);
+            tetrisCtx.closePath();
+            tetrisCtx.fill();
+
+            const grad = tetrisCtx.createLinearGradient(px, py, px, py + blockSize);
+            grad.addColorStop(0, 'rgba(255,255,255,0.45)');
+            grad.addColorStop(0.5, 'rgba(255,255,255,0.08)');
+            grad.addColorStop(1, 'rgba(0,0,0,0.3)');
+            tetrisCtx.fillStyle = grad;
+            tetrisCtx.fill();
+        }
+
+        function tetrisLoop(timestamp) {
+            if (!tRunning) return;
+            if (!tLastTime) tLastTime = timestamp;
+            const delta = timestamp - tLastTime;
+            if (delta > tDropInterval) {
+                tSoftDrop();
+                tLastTime = timestamp;
+            }
+            tDraw();
+            tAnimationId = requestAnimationFrame(tetrisLoop);
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            applyTranslations();
+            typeText();
+            init3DBackground();
+            initMemoryGame();
+            bindCursorHover();
+        });
+    </script>
+</body>
+</html>
